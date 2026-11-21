@@ -1,0 +1,35 @@
+# .env
+# .venv/
+# __pycache__/
+# *.py[cod]
+
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local database and FAISS files
+database/*.db
+database/*.sqlite*
+database/*.index
+database/*metadata.json
+
+# Uploaded documents
+storage/documents/*
+!storage/documents/.gitkeep
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
