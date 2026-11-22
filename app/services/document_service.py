@@ -1,3 +1,4 @@
+from importlib.metadata import metadata
 import uuid
 import shutil
 from pathlib import Path
@@ -10,12 +11,15 @@ from app.db.database import (
     delete_document,
     update_extracted_text,
     search_documents,
-    insert_document_chunks
+    insert_document_chunks,
+    get_all_document_chunks
 )
 from app.services.extraction_service import extract_text
 from app.services.chunking_service import chunk_text
 from app.services.embedding_service import generate_chunk_embeddings
-from app.services.vector_store import add_embeddings, save_index
+from app.services.vector_store import add_embeddings, save_index, rebuild_index
+import logging
+logger = logging.getLogger(__name__)
 # #v1
 # def save_document(file: UploadFile):
 
@@ -219,19 +223,76 @@ def save_document(file: UploadFile):
         insert_document_chunks(
             document_id=document_id,
             chunks=chunks,
-            embeddings=embeddings
-            
+            embeddings=embeddings       
         )
-   
+        metadata = [
+        {
+        "document_id": document_id,
+        "chunk_index": index,
+        "original_filename": file.filename
+        }
+        for index in range(len(chunks))
+        ]
+
+        add_embeddings(
+            embeddings=embeddings,
+            metadata=metadata
+        )
+
+        save_index()
+    #v1
+    # except Exception:
+    #    # Remove the database record if it was created
+    #     delete_document(document_id)
+
+    #    # Remove the physical file if processing fails
+    #     if file_path.exists():
+    #         file_path.unlink()
+
+    #     # re-raise the original exception
+    #     raise
+
+    # #v2: fine-grained error handling with staged deletion and index rebuilding
+    # except Exception:
+    #    # Remove the database record
+    #     delete_document(document_id)
+
+    #    # Remove the physical file
+    #     if file_path.exists():
+    #         file_path.unlink()
+
+    #     # Rebuild FAISS using the remaining database records
+    #     chunks = get_all_document_chunks()
+    #     rebuild_index(chunks)
+
+    #     #Save the corrected index
+    #     save_index()
+
+    #      # Re-raise the original exception
+    #     raise
+
+
+    # V3: Enhanced error handling with nested try-except for cleanup and logging
     except Exception:
-       # Remove the database record if it was created
-        delete_document(document_id)
+        try:
+        # Remove the database record
+            delete_document(document_id)
 
-       # Remove the physical file if processing fails
-        if file_path.exists():
-            file_path.unlink()
+        # Remove the physical file
+            if file_path.exists():
+                file_path.unlink()
 
-        # re-raise the original exception
+        # Rebuild FAISS from the remaining database records
+            remaining_chunks = get_all_document_chunks()
+            rebuild_index(remaining_chunks)
+
+        # Save the corrected index
+            save_index()
+
+        except Exception:
+            logger.exception("Cleanup failed after document upload error.")
+
+        #Preserve the original upload error
         raise
 
     return {
