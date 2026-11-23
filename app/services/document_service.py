@@ -394,4 +394,14 @@ def remove_document(document_id):
             # The staged file will need manual or automated cleanup.
             pass
 
+    remaining_chunks=get_all_document_chunks()
+    rebuild_index(remaining_chunks) 
+    save_index()
+    """This does three things:
+       1.Retrieves all remaining chunks from SQLite.
+       2. Rebuilds FAISS without the deleted document's vectors.
+       3. Saves the updated FAISS index and metadata to disk.
+       """
+
+
     return True
