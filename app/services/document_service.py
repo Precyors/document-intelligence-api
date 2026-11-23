@@ -402,6 +402,16 @@ def remove_document(document_id):
        2. Rebuilds FAISS without the deleted document's vectors.
        3. Saves the updated FAISS index and metadata to disk.
        """
+    try: 
+        remaining_chunks=get_all_document_chunks()
+        rebuild_index(remaining_chunks)
+        save_index()
+
+    except:
+        logger.exception(
+            "Document deleted from SQLite, but FAISS synchronization failed"
+        )
+        raise
 
 
     return True
