@@ -144,16 +144,37 @@ def load_index():
 
     return True
 
-# Create an initialization function
+# # v1
+# # Create an initialization function
+# def initialize_vector_store():
+#     loaded = load_index()
+
+#     if loaded:
+#         return
+
+#     print("No saved FAISS index found. Building from SQLite...")
+
+#     chunks = get_all_document_chunks()
+
+#     total = rebuild_index(chunks)
+
+#     save_index()
+
+#     print(f"FAISS index initialized with {total} vectors.")
+
+
+# v2
+# Create an initialization function that checks if the FAISS index is synchronized with the SQLite database
 def initialize_vector_store():
     loaded = load_index()
 
-    if loaded:
+    chunks = get_all_document_chunks()
+
+    if loaded and index.ntotal == len(chunks):
+        print("FAISS index is synchronized with SQLite.")
         return
 
-    print("No saved FAISS index found. Building from SQLite...")
-
-    chunks = get_all_document_chunks()
+    print("FAISS index is missing or outdated. Rebuilding from SQLite...")
 
     total = rebuild_index(chunks)
 
