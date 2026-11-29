@@ -166,11 +166,24 @@ def load_index():
 # v2
 # Create an initialization function that checks if the FAISS index is synchronized with the SQLite database
 def initialize_vector_store():
-    loaded = load_index()
+    # v1: previously, we just tried to load the index and if it failed, we rebuilt it. Now we want to validate the index against the SQLite database.
+    # loaded = load_index()
+    #v2: enhance the initialization process to validate the FAISS index against the SQLite database
+    try:
+     loaded = load_index()
+
+    except Exception as error:
+     print(f"Could not load saved FAISS index: {error}")
+     loaded = False
 
     chunks = get_all_document_chunks()
+    #v1
+    #if loaded and index.ntotal == len(chunks):
 
-    if loaded and index.ntotal == len(chunks):
+    # v2
+    # better to use a validation function to check if the FAISS index and metadata are synchronized with the SQLite database
+    if loaded and validate_index(chunks):
+    
         print("FAISS index is synchronized with SQLite.")
         return
 
