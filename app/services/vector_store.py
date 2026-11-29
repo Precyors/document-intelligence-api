@@ -181,3 +181,32 @@ def initialize_vector_store():
     save_index()
 
     print(f"FAISS index initialized with {total} vectors.")
+
+# validity check function to ensure that the FAISS index and metadata are synchronized with the SQLite database
+def validate_index(chunks: list[dict]):
+    if index.ntotal != len(chunks):
+        return False
+
+    if len(vector_metadata) != len(chunks):
+        return False
+
+    sqlite_records = sorted(
+        (
+            chunk["document_id"],
+            chunk["chunk_index"],
+            chunk["original_filename"]
+        )
+        for chunk in chunks
+    )
+
+    faiss_records = sorted(
+        (
+            item["document_id"],
+            item["chunk_index"],
+            item["original_filename"]
+        )
+        for item in vector_metadata
+    )
+
+    return sqlite_records == faiss_records
+
