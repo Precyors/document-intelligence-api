@@ -31,13 +31,42 @@ def add_embeddings(
     if len(embeddings) != len(metadata):
         raise ValueError("Embeddings and metadata must have the same length")
 
+    for embedding in embeddings:
+        if len(embedding) != EMBEDDING_DIMENSION:
+            raise ValueError(
+                f"Each embedding must have {EMBEDDING_DIMENSION} dimensions."
+        )
+
     vectors = np.array(embeddings, dtype="float32")
 
     faiss.normalize_L2(vectors)
 
-    index.add(vectors)
+    # index.add(vectors)
 
-    vector_metadata.extend(metadata)
+    # vector_metadata.extend(metadata)
+
+    new_metadata=list(metadata)
+    previous_count = index.ntotal
+    previous_metadata_count = len(vector_metadata)
+
+    try:
+        index.add(vectors)
+        vector_metadata.extend(new_metadata)
+
+    except Exception:
+        ids_to_remove = np.arange(
+        previous_count,
+        index.ntotal,
+        dtype="int64"
+    )
+
+        if len(ids_to_remove) > 0:
+            index.remove_ids(ids_to_remove)
+
+        del vector_metadata[previous_metadata_count:]
+
+        raise
+    # list(metadata) creates a separate list before FAISS is modified. This moves the metadata preparation step ahead of the index update.
 
     return index.ntotal
 
@@ -57,10 +86,31 @@ def add_embeddings(
 
 # V2: Retrive metadata during search
 def search_embeddings(query_embedding: list[float], top_k: int = 5):
-    query_vector = np.array(
-        [query_embedding],
-        dtype="float32"
-    )
+    if top_k <= 0:
+        raise ValueError("top_k must be greater than zero.")
+
+    if len(query_embedding) != EMBEDDING_DIMENSION:
+        raise ValueError(
+            f"Query embedding must have {EMBEDDING_DIMENSION} dimensions."
+        )
+
+    try:
+        query_vector = np.asarray(
+            query_embedding,
+            dtype="float32"
+        ).reshape(1, -1)
+    except (TypeError, ValueError):
+        raise ValueError(
+            "Query embedding must contain only numeric values."
+        )
+
+    if not np.all(np.isfinite(query_vector)):
+        raise ValueError(
+            "Query embedding must contain only finite values."
+        )
+
+    if not np.any(query_vector):
+        raise ValueError("Query embedding cannot be a zero vector.")
 
     faiss.normalize_L2(query_vector)
 
@@ -104,17 +154,46 @@ def rebuild_index(chunks: list[dict]):
 
 
 # Save the index and metadata to the disk
+# def save_index():
+#     INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+#     # Save the FAISS index
+#     faiss.write_index(index, str(INDEX_PATH))
+
+#     # Save the metadata
+#     with METADATA_PATH.open("w", encoding="utf-8") as file:
+#         json.dump(vector_metadata, file, indent=4)
+
+#     print("FAISS index and metadata saved successfully.")
+
+
 def save_index():
     INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    # Save the FAISS index
-    faiss.write_index(index, str(INDEX_PATH))
+    temporary_index_path = INDEX_PATH.with_suffix(".tmp")
+    temporary_metadata_path = METADATA_PATH.with_suffix(".tmp")
 
-    # Save the metadata
-    with METADATA_PATH.open("w", encoding="utf-8") as file:
-        json.dump(vector_metadata, file, indent=4)
+    try:
+        # Save FAISS index to a temporary file.
+        faiss.write_index(index, str(temporary_index_path))
 
-    print("FAISS index and metadata saved successfully.")
+        # Save metadata to a temporary file.
+        with temporary_metadata_path.open("w", encoding="utf-8") as file:
+            json.dump(vector_metadata, file, indent=4)
+
+        # Replace the existing files only after both temporary saves succeed.
+        temporary_index_path.replace(INDEX_PATH)
+        temporary_metadata_path.replace(METADATA_PATH)
+
+        print("FAISS index and metadata saved successfully.")
+
+    finally:
+        # Remove any temporary files left behind.
+        if temporary_index_path.exists():
+            temporary_index_path.unlink()
+
+        if temporary_metadata_path.exists():
+            temporary_metadata_path.unlink()
 
 # Load the saved FAISS index when your application starts
 

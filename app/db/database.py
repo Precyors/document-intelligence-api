@@ -10,6 +10,7 @@ def get_connection():
 
 import sqlite3
 import json
+DB_PATH = "database/documents.db"
 # def get_connection():
 #     connection = sqlite3.connect("database/documents.db")
 #     return connection
@@ -17,7 +18,7 @@ import json
 #v2. for foreign key support
 def get_connection():
 
-    connection = sqlite3.connect("database/documents.db")
+    connection = sqlite3.connect(DB_PATH)
 
     connection.execute("PRAGMA foreign_keys = ON")
 
@@ -255,6 +256,56 @@ def insert_document_chunks(document_id: str, chunks: list[str], embeddings: list
 
     finally:
         connection.close()
+def replace_document_chunks(
+    document_id: str,
+    chunks: list[str],
+    embeddings: list[list[float]]
+):
+    if len(chunks) != len(embeddings):
+        raise ValueError("Number of chunks must match number of embeddings")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            DELETE FROM document_chunks
+            WHERE document_id = ?
+        """, (document_id,))
+
+        records = [
+            (
+                document_id,
+                index,
+                chunk,
+                json.dumps(embedding)
+            )
+            for index, (chunk, embedding) in enumerate(
+                zip(chunks, embeddings)
+            )
+        ]
+
+        cursor.executemany("""
+            INSERT INTO document_chunks (
+                document_id,
+                chunk_index,
+                chunk_text,
+                embedding
+            )
+            VALUES (?, ?, ?, ?)
+        """, records)
+
+        connection.commit()
+
+        return len(records)
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()        
 
 # insert document function for inserting document metadata into the database
 def insert_document(
