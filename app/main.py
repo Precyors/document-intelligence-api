@@ -12,6 +12,13 @@ from app.services.document_service import (
 from app.services.retrieval_service import semantic_search
 from contextlib import asynccontextmanager
 from app.services.vector_store import initialize_vector_store
+from pydantic import BaseModel, Field
+from app.services.llm_service import answer_question
+
+class QuestionRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+    top_k: int = Field(default=5, ge=1, le=20)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -177,6 +184,19 @@ def semantic_search_endpoint(
         "query": q,
         "total_results": len(results),
         "results": results
+    }
+
+@app.post("/documents/ask")
+def ask_question_endpoint(request: QuestionRequest):
+
+    answer = answer_question(
+        question=request.question,
+        top_k=request.top_k
+    )
+
+    return {
+        "question": request.question,
+        "answer": answer
     }
 
 @app.get("/documents/{document_id}")
