@@ -9,6 +9,11 @@ from app.services.document_service import (
     search_documents_service
 )
 
+from app.db.database import (
+    create_documents_table,
+    create_document_chunks_table,
+    add_extracted_text_column
+)
 from app.services.retrieval_service import semantic_search
 from contextlib import asynccontextmanager
 from app.services.vector_store import initialize_vector_store
@@ -20,8 +25,19 @@ class QuestionRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
 
 
+# @asynccontextmanager
+# async def lifespan(app: FastAPI):
+#     initialize_vector_store()
+
+#     yield
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    create_documents_table()
+    create_document_chunks_table()
+    add_extracted_text_column()
+
     initialize_vector_store()
 
     yield

@@ -8,6 +8,8 @@ def get_connection():
     return connection
 """
 
+
+from pathlib import Path
 import sqlite3
 import json
 DB_PATH = "database/documents.db"
@@ -16,7 +18,17 @@ DB_PATH = "database/documents.db"
 #     return connection
 
 #v2. for foreign key support
+# def get_connection():
+
+#     connection = sqlite3.connect(DB_PATH)
+
+#     connection.execute("PRAGMA foreign_keys = ON")
+
+#     return connection
+
 def get_connection():
+
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
 
     connection = sqlite3.connect(DB_PATH)
 
