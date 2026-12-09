@@ -141,7 +141,6 @@ Create a `.env` file in the project root:
 ```env
 APP_ENV=development
 DEBUG=False
-AI_API_KEY=your_ai_api_key
 GROQ_API_KEY=your_groq_api_key
 ```
 
