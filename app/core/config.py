@@ -29,7 +29,6 @@ class Settings(BaseSettings):
     app_name: str = "Document Intelligence API"
     app_env: str = "development"
     debug: bool = False
-    ai_api_key: str
     groq_api_key: str
 
     model_config = SettingsConfigDict(
@@ -37,7 +36,5 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8"
     )
 
-
 settings = Settings()
-
 

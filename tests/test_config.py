@@ -13,7 +13,6 @@ from app.core.config import settings
 print(settings.app_name)
 print(settings.app_env)
 print(settings.debug)
-print(settings.ai_api_key)
 
 print(type(settings.debug))
 
